@@ -7,9 +7,12 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-sans);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-signal: var(--signal);
+  --color-signal-foreground: var(--signal-foreground);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -49,72 +52,79 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  /* Graphite ramp, light */
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #171717;
+  --primary-foreground: #fafafa;
+  --secondary: #f1f1f2;
+  --secondary-foreground: #171717;
+  --muted: #f1f1f2;
+  --muted-foreground: #63636b;
+  --accent: #f1f1f2;
+  --accent-foreground: #171717;
+  --destructive: #dc2626;
+  --border: rgb(23 23 23 / 0.09);
+  --input: rgb(23 23 23 / 0.14);
+  --ring: #15803d;
+  /* The one accent: terminal green, "Accepted" */
+  --signal: #15803d;
+  --signal-foreground: #ffffff;
+  --chart-1: #15803d;
+  --chart-2: #63636b;
+  --chart-3: #8b8b93;
+  --chart-4: #b4b4ba;
+  --chart-5: #dcdce0;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar: #fafafa;
+  --sidebar-foreground: #171717;
+  --sidebar-primary: #171717;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #f1f1f2;
+  --sidebar-accent-foreground: #171717;
+  --sidebar-border: rgb(23 23 23 / 0.09);
+  --sidebar-ring: #15803d;
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Graphite ramp, dark */
+  --background: #000000;
+  --foreground: #ededef;
+  --card: #0a0a0a;
+  --card-foreground: #ededef;
+  --popover: #0e0e0e;
+  --popover-foreground: #ededef;
+  --primary: #ededef;
+  --primary-foreground: #000000;
+  --secondary: #161616;
+  --secondary-foreground: #ededef;
+  --muted: #141414;
+  --muted-foreground: #8f8f96;
+  --accent: #161616;
+  --accent-foreground: #ededef;
+  --destructive: #e5484d;
+  --border: rgb(255 255 255 / 0.09);
+  --input: rgb(255 255 255 / 0.14);
+  --ring: #4cc38a;
+  --signal: #4cc38a;
+  --signal-foreground: #0b1f14;
+  --chart-1: #4cc38a;
+  --chart-2: #9d9da6;
+  --chart-3: #6e6e76;
+  --chart-4: #45454b;
+  --chart-5: #1c1c1c;
+  --sidebar: #000000;
+  --sidebar-foreground: #ededef;
+  --sidebar-primary: #ededef;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #161616;
+  --sidebar-accent-foreground: #ededef;
+  --sidebar-border: rgb(255 255 255 / 0.09);
+  --sidebar-ring: #4cc38a;
 }
 
 @layer base {
@@ -128,6 +138,16 @@
 
   html {
     @apply font-sans;
+    scroll-padding-top: 88px;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--signal) 24%, transparent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
   button {
@@ -137,39 +157,305 @@
 
 @layer components {
   .link {
-    @apply text-blue-400 underline;
+    @apply text-foreground underline decoration-foreground/25 underline-offset-4 transition-colors hover:decoration-signal;
+  }
+
+  /* Shared surface for experience, project and contact cards */
+  .surface {
+    @apply rounded-2xl border border-border bg-card;
+  }
+
+  .surface-hover {
+    @apply transition-[border-color,background-color] duration-150 ease-out hover:border-foreground/15;
   }
 }
 
+/* ------------------------------------------------------------------
+   Motion
+   Everything below runs on transform, opacity and clip-path only, so it
+   stays on the compositor. The `motion` class is set on <html> by the
+   inline script in layout.js, and only when the visitor allows motion,
+   so reduced-motion visitors and no-JS readers get the static page.
+   ------------------------------------------------------------------ */
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes pop {
+  from { opacity: 0; transform: scale(0.86) rotate(-4deg); }
+}
+
+@keyframes letter-in {
+  from { opacity: 0; transform: translateY(0.45em) rotate(6deg); filter: blur(3px); }
+}
+
+/* Hero: avatar, then letters of the name, then each block in sequence */
+.motion .avatar-in { animation: pop 800ms var(--ease-out) both 80ms; }
+
+.motion .letter {
+  animation: letter-in 760ms var(--ease-out) both;
+  animation-delay: calc(var(--i) * 26ms + 160ms);
+}
+
+.motion .hero-in {
+  animation: rise 800ms var(--ease-out) both;
+  animation-delay: calc(var(--s) * 90ms + 420ms);
+}
+
+/* Scroll reveals: [data-reveal] fades and rises once it enters the viewport.
+   --d staggers siblings. */
+.motion [data-reveal]:not([data-shown]) { opacity: 0; }
+
+.motion [data-reveal][data-shown] {
+  animation: rise 760ms var(--ease-out) both;
+  animation-delay: calc(var(--d, 0) * 80ms);
+}
+
+/* Section labels type themselves out, with a terminal cursor that blinks
+   twice and leaves */
+.type-wrap { position: relative; display: inline-block; }
+
+.type-cursor {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 0.6em;
+  height: 1.15em;
+  margin-top: -0.6em;
+  background: var(--signal);
+  border-radius: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.motion [data-type]:not([data-shown]) .type-text { clip-path: inset(0 100% 0 0); }
+
+.motion [data-type][data-shown] .type-text {
+  animation: type-in calc(var(--n) * 55ms) steps(var(--n)) both 120ms;
+}
+
+.motion [data-type][data-shown] .type-cursor {
+  animation:
+    cursor-move calc(var(--n) * 55ms) steps(var(--n)) both 120ms,
+    cursor-blink 900ms steps(1) calc(var(--n) * 55ms + 120ms) 2,
+    cursor-out 1ms forwards calc(var(--n) * 55ms + 1920ms);
+}
+
+@keyframes type-in {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes cursor-move {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 1; transform: translateX(calc(var(--n) * 1ch + 2px)); }
+}
+
+@keyframes cursor-blink {
+  50% { opacity: 0; }
+}
+
+@keyframes cursor-out {
+  to { opacity: 0; }
+}
+
+/* Odometer: each digit is a strip of 0–9 twice over that rolls to its value.
+   Without motion the strip simply sits on the final digit. */
+.odo { display: inline-flex; }
+
+.odo-win {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.odo-col {
+  display: block;
+  transform: translateY(calc((var(--v) + 10) * -1.15em));
+}
+
+.odo-col > span { display: block; height: 1.15em; }
+
+.motion .odo-col {
+  animation: odo-roll calc(1300ms + var(--i) * 160ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+.motion [data-observe]:not([data-shown]) .odo-col {
+  animation: none;
+  transform: translateY(0);
+}
+
+@keyframes odo-roll {
+  from { transform: translateY(0); }
+}
+
+/* Contribution calendar: cells light up in a diagonal wave from the oldest
+   week to today */
+.motion [data-observe]:not([data-shown]) .cal-cell { opacity: 0; transform: scale(0.3); }
+
+.motion [data-observe][data-shown] .cal-cell {
+  animation: cell-in 520ms var(--ease-out) both;
+  animation-delay: calc(var(--w) * 13ms + var(--day) * 24ms);
+}
+
+@keyframes cell-in {
+  from { opacity: 0; transform: scale(0.3); }
+  60% { transform: scale(1.18); }
+}
+
+.cal-cell { transition: transform 150ms var(--ease-out); }
+.cal-cell:hover { transform: scale(1.35); }
+
+/* Live status: one soft ring every few seconds */
+.motion .live-ring {
+  animation: live-ring 2.8s cubic-bezier(0, 0, 0.2, 1) infinite 1.4s;
+}
+
+@keyframes live-ring {
+  0% { transform: scale(1); opacity: 0.55; }
+  70%, 100% { transform: scale(2.8); opacity: 0; }
+}
+
+/* Spotlight: a hairline of light on the card border that follows the
+   pointer. --mx/--my are set by one delegated listener. */
+/* Needs a positioned element: add `relative` or `sticky` alongside */
+.spotlight { isolation: isolate; }
+
+.spotlight::before,
+.spotlight::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out);
+}
+
+.spotlight::before {
+  inset: 0;
+  z-index: 3;
+  padding: 1px;
+  background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--foreground) 38%, transparent), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+.spotlight::after {
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), color-mix(in srgb, var(--foreground) 5%, transparent), transparent 65%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .spotlight:hover::before,
+  .spotlight:hover::after { opacity: 1; }
+}
+
+.card-img { transition: transform 900ms var(--ease-out); }
+.group:hover .card-img { transform: scale(1.035); }
+
+/* Reading progress under the navbar, driven by scroll with no JavaScript */
+.scroll-progress {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 1px;
+  width: 100%;
+  background: var(--signal);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+
+@supports (animation-timeline: scroll()) {
+  .motion .scroll-progress {
+    animation: progress linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+@keyframes progress {
+  to { transform: scaleX(1); }
+}
+
+/* Terminal palette */
+@keyframes term-in {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes line-in {
+  from { opacity: 0; transform: translateX(-4px); }
+}
+
+.motion .term-panel { animation: term-in 220ms var(--ease-out) both; }
+.motion .term-backdrop { animation: fade-in 180ms ease-out both; }
+.motion .term-line { animation: line-in 240ms var(--ease-out) both; animation-delay: calc(var(--l, 0) * 30ms); }
+
+.term-caret { animation: caret 1.05s steps(1) infinite; }
+
+@keyframes caret {
+  50% { opacity: 0; }
+}
+
+/* Theme switch: the new theme grows as a circle from the toggle button */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
 
+::view-transition-old(root) { z-index: 1; }
+
 ::view-transition-new(root) {
   z-index: 999;
-  clip-path: inset(0 0 100% 0);
-  animation: ripple-down 700ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  animation: theme-reveal 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-::view-transition-old(root) {
-  z-index: 1;
+@keyframes theme-reveal {
+  from { clip-path: circle(0 at var(--vt-x, 100%) var(--vt-y, 0)); }
+  to { clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 100%) var(--vt-y, 0)); }
 }
 
-@keyframes ripple-down {
-  from {
-    clip-path: inset(0 0 100% 0);
-  }
-
-  to {
-    clip-path: inset(0 0 0 0);
-  }
+/* Scroll-scrubbed statement: --p (0–1) comes from scroll, each word lights
+   up a little after the one before it */
+.motion .statement-word {
+  --t: clamp(0, calc((var(--p, 1) * (var(--n) + 4) - var(--i)) / 4), 1);
+  opacity: calc(0.14 + var(--t) * 0.86);
+  display: inline-block;
+  white-space: pre;
+  transform: translateY(calc((1 - var(--t)) * 0.18em));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-new(root) {
-    animation: none;
-    clip-path: none;
-  }
+/* Keep wide decorative bands from causing sideways scroll without breaking
+   position: sticky */
+html, body { overflow-x: clip; }
+
+/* Project stack */
+.stack-card {
+  transform-origin: 50% 0;
+  transform: scale(calc(1 - var(--depth, 0) * 0.045));
+}
+.stack-dim { opacity: calc(min(var(--depth, 0) * 0.22, 0.55)); }
+.dark .stack-dim { opacity: calc(min(var(--depth, 0) * 0.3, 0.65)); }
+
+/* Footer wordmark: a weight wave runs across the letters as it appears */
+@keyframes wordmark-wave {
+  0% { font-weight: 300; opacity: 0; transform: translateY(0.25em); }
+  45% { font-weight: 820; opacity: 1; transform: none; }
+  100% { font-weight: 300; }
+}
+
+.motion [data-observe]:not([data-shown]) .wordmark-letter { opacity: 0; }
+
+.motion [data-observe][data-shown] .wordmark-letter {
+  animation: wordmark-wave 1100ms var(--ease-out) backwards;
+  animation-delay: calc(var(--i) * 70ms);
 }

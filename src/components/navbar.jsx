@@ -1,8 +1,9 @@
 "use client";
 
-import React, { useState, useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import Link from 'next/link'
 import ThemeToggle from './theme-toggle'
+import TerminalTrigger from './terminal/terminal-trigger'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -12,52 +13,54 @@ import {
 import { Button } from './ui/button';
 import { HiMenu } from "react-icons/hi";
 import { HyperText } from "@/components/ui/hyper-text"
+import NavLinks from './nav-links';
+import { usePortfolio } from '@/context/PortfolioData';
 
 const links = [
     { href: "/", label: "Home" },
     { href: "/about", label: "About" },
     { href: "/showcase", label: "Showcase" },
 ]
-import NavLinks from './nav-links';
 
 export default function Navbar() {
-    const [logoName, setLogoName] = useState("portfolio");
+    const { profile } = usePortfolio();
+    const logoName = profile?.name ? profile.name.split(' ')[0].toLowerCase() : 'harshit';
+    const [scrolled, setScrolled] = useState(false);
 
     useEffect(() => {
-        fetch(`/api/admin/profile?t=${Date.now()}`)
-            .then(res => res.json())
-            .then(data => {
-                if (data.success && data.data.name) {
-                    const firstName = data.data.name.split(' ')[0].toLowerCase();
-                    setLogoName(firstName);
-                }
-            })
-            .catch(err => console.error("Failed to load navbar name:", err));
+        const onScroll = () => setScrolled(window.scrollY > 8);
+        onScroll();
+        window.addEventListener('scroll', onScroll, { passive: true });
+        return () => window.removeEventListener('scroll', onScroll);
     }, []);
 
     return (
-        <div className='h-16 fixed left-0 top-0 w-full bg-background z-100'>
-            <nav className='w-full max-w-3xl mx-auto px-6 flex items-center h-full'>
-                <Link className="text-sm font-medium tracking-tight flex items-center" href="/">
+        <header
+            className={`fixed left-0 top-0 z-100 h-16 w-full border-b bg-background/90 backdrop-blur-md transition-colors duration-200 ${scrolled ? 'border-border' : 'border-transparent'}`}
+        >
+            <span className="scroll-progress" aria-hidden />
+            <nav className='mx-auto flex h-full w-full max-w-3xl items-center px-6' aria-label="Main">
+                <Link className="flex items-center font-mono text-sm font-medium" href="/" aria-label="Home">
                     <span className="text-muted-foreground">~/</span>
-                    <HyperText className={"text-sm"}>{logoName}</HyperText>
+                    <HyperText className="text-sm">{logoName}</HyperText>
                 </Link>
 
-                <div className="flex items-center gap-2 ml-auto">
-                    <div className="hidden md:flex items-center gap-6 pr-3">
+                <div className="ml-auto flex items-center gap-1.5">
+                    <div className="hidden items-center gap-6 pr-3 md:flex">
                         <NavLinks links={links} />
                     </div>
 
+                    <TerminalTrigger />
                     <ThemeToggle />
 
                     <div className="md:hidden">
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="secondary" size="icon">
-                                    <HiMenu className="size-6" />
+                                <Button variant="ghost" size="icon" aria-label="Open menu">
+                                    <HiMenu className="size-5" />
                                 </Button>
                             </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end" className="w-36 z-101">
+                            <DropdownMenuContent align="end" className="z-101 w-40">
                                 {links.map(({ href, label }) => (
                                     <DropdownMenuItem key={href} asChild>
                                         <Link href={href} className="w-full cursor-pointer">
@@ -70,14 +73,6 @@ export default function Navbar() {
                     </div>
                 </div>
             </nav>
-        </div>
-    )
-}
-
-const NavLink = ({ href, children }) => {
-    return (
-        <Link className="relative text-sm transition-colors after:content-[''] after:absolute after:w-0 after:-bottom-0.5 after:left-0 after:h-px after:bg-current after:transition-all hover:after:w-full text-muted-foreground hover:text-primary" href={href}>
-            {children}
-        </Link>
+        </header>
     )
 }

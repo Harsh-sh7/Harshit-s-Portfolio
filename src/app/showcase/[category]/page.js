@@ -146,7 +146,15 @@ export default function CategoryPage({ params }) {
     }, [category]);
 
     if (loading) {
-        return <main className='px-6 pb-12 pt-36 w-full max-w-3xl mx-auto'>Loading...</main>;
+        return (
+            <main id="main" className='mx-auto w-full max-w-3xl px-6 pb-16 pt-28 sm:pt-36' aria-busy="true">
+                <div className="h-9 w-48 animate-pulse rounded-lg bg-muted" />
+                <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="h-72 animate-pulse rounded-2xl bg-muted" />
+                    <div className="h-72 animate-pulse rounded-2xl bg-muted" />
+                </div>
+            </main>
+        );
     }
 
     if (!data && !loading) {
@@ -156,7 +164,7 @@ export default function CategoryPage({ params }) {
     const items = data.items || [];
 
     return (
-        <main className='px-6 pb-12 pt-36 w-full max-w-3xl mx-auto'>
+        <main id="main" className='mx-auto w-full max-w-3xl px-6 pb-16 pt-28 sm:pt-36'>
             <div className="mb-8">
                 <Link 
                     href="/showcase" 
@@ -169,7 +177,7 @@ export default function CategoryPage({ params }) {
 
             <div className="mb-8 flex items-center gap-2">
                 <div>
-                    <h1 className='text-3xl font-bold capitalize'>{data.category}</h1>
+                    <h1 className='text-3xl font-medium capitalize tracking-[-0.02em] sm:text-4xl'>{data.category}</h1>
                     <p className='text-sm text-muted-foreground mt-1'>
                         Showing all items in {data.category}.
                     </p>
@@ -183,7 +191,7 @@ export default function CategoryPage({ params }) {
             ) : data.category.toLowerCase() === "logos" ? (
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     {items.map((logo, idx) => (
-                        <div key={idx} className="flex flex-col items-center justify-center p-6 gap-4 text-center font-geist rounded-xl bg-card/70 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200">
+                        <div key={idx} className="flex flex-col items-center justify-center p-6 gap-4 text-center surface surface-hover">
                             {(() => {
                                 const mediaUrl = logo.logoUrl || logo.image;
                                 const mediaType = getMediaType(mediaUrl);
@@ -277,7 +285,7 @@ export default function CategoryPage({ params }) {
                         {items.map((project, idx) => {
                             const hasFooter = (project.tech && project.tech.length > 0) || project.github || project.link || project.isProject;
                             return (
-                                <div key={idx} className="flex flex-col group font-geist rounded-xl bg-card/70 border border-border/50 hover:border-border hover:bg-accent/50 ease-out transition-all duration-200">
+                                <div key={idx} className="surface surface-hover group flex flex-col overflow-hidden">
                                     <div 
                                         className="relative w-full h-40 sm:h-50 overflow-hidden rounded-t-xl bg-muted/50 shrink-0 flex items-center justify-center cursor-pointer"
                                         onClick={() => {
@@ -338,7 +346,7 @@ export default function CategoryPage({ params }) {
                                                             onClick={() => {
                                                                 if (project.isProject) router.push(`/projects/${project._id}`);
                                                             }}
-                                                            className={`text-base sm:text-lg font-semibold text-foreground transition-colors ${project.isProject ? 'cursor-pointer hover:text-primary hover:underline' : ''}`}
+                                                            className={`text-[17px] font-medium text-foreground transition-colors ${project.isProject ? 'cursor-pointer hover:underline' : ''}`}
                                                         >
                                                             {project.title || project.name}
                                                         </h3>
@@ -384,9 +392,9 @@ export default function CategoryPage({ params }) {
                                                     {project.isProject && (
                                                         <Link 
                                                             href={`/projects/${project._id}`}
-                                                            className="text-xs inline-flex items-center gap-1 font-semibold text-foreground/80 hover:text-foreground hover:underline transition-all cursor-pointer bg-muted/30 border border-border/50 px-3 py-1.5 rounded-lg shrink-0"
+                                                            className="inline-flex shrink-0 items-center gap-1 text-sm font-medium text-foreground transition-colors hover:underline"
                                                         >
-                                                            View Case Study <ArrowUpRight className="size-3.5" />
+                                                            Case study <ArrowUpRight className="size-3.5" />
                                                         </Link>
                                                     )}
                                                 </div>

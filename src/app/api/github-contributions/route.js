@@ -6,7 +6,7 @@ export async function GET(request) {
     try {
         const { searchParams } = new URL(request.url);
         const username = searchParams.get('username');
-        if (!username) {
+        if (!username || !/^[a-z\d](?:[a-z\d-]{0,38})$/i.test(username)) {
             return NextResponse.json({ error: 'username is required' }, { status: 400 });
         }
         const token = process.env.GITHUB_TOKEN;
@@ -20,8 +20,8 @@ export async function GET(request) {
                 'Content-Type': 'application/json'
             },
             body: JSON.stringify({
-                query: `query {
-                    user(login: "${username}") {
+                query: `query($login: String!) {
+                    user(login: $login) {
                         contributionsCollection {
                             contributionCalendar {
                                 totalContributions
@@ -35,7 +35,8 @@ export async function GET(request) {
                             }
                         }
                     }
-                }`
+                }`,
+                variables: { login: username }
             }),
             next: {
                 revalidate: CACHE_TTL,

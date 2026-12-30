@@ -2,46 +2,34 @@
 
 import React, { useEffect, useState } from 'react'
 
-export default function RelativeTime({ className, ...props }) {
-    const [times, setTimes] = useState({ ist: '', relative: '' })
+// Harshit's local time, and whether the visitor shares the time zone
+export default function RelativeTime({ className = '' }) {
+    const [times, setTimes] = useState(null)
 
     useEffect(() => {
-        const updateTime = () => {
-            const clientTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
-            const istNames = ['Asia/Kolkata', 'Asia/Calcutta']
-            const istTimeZone = 'Asia/Kolkata'
-
-            const istTime = new Intl.DateTimeFormat('en-US', {
-                timeZone: istTimeZone,
-                hour: '2-digit',
+        const update = () => {
+            const ist = new Intl.DateTimeFormat('en-US', {
+                timeZone: 'Asia/Kolkata',
+                hour: 'numeric',
                 minute: '2-digit',
-                hour12: true
+                hour12: true,
             }).format(new Date())
-
-            const isIST = istNames.includes(clientTimeZone)
-            const relativeText = isIST
-                ? '// same time'
-                : `// IST ${istTime}`
-
-            setTimes({ ist: istTime, relative: relativeText })
+            const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+            const same = ['Asia/Kolkata', 'Asia/Calcutta'].includes(zone)
+            setTimes({ ist, note: same ? '// same time zone' : '// IST' })
         }
-
-        updateTime()
-        const interval = setInterval(updateTime, 30000)
-
-        return () => clearInterval(interval)
+        update()
+        const id = setInterval(update, 30000)
+        return () => clearInterval(id)
     }, [])
 
-    if (!times.ist) return null
+    // Reserve the width so the row does not shift once the time appears
+    if (!times) return <span className={`inline-block w-24 ${className}`} aria-hidden />
 
     return (
-        <div className={`flex items-center gap-1.5 md:gap-2 ${className}`} {...props}>
-            <span className="text-sm text-foreground">
-                {times.ist}
-            </span>
-            <span className="text-xs text-muted-foreground/50">
-                {times.relative}
-            </span>
-        </div>
+        <span className={`inline-flex items-baseline gap-2 ${className}`}>
+            <span className="tabular-nums text-foreground">{times.ist}</span>
+            <span className="font-mono text-xs text-muted-foreground">{times.note}</span>
+        </span>
     )
 }

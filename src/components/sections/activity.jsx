@@ -1,92 +1,68 @@
 "use client";
 
-import React, { useState, useEffect } from 'react'
+import React from 'react'
 import GithubCalendar from '../github-calendar'
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip'
-import { getPortfolioData } from '@/lib/dataCache';
+import SectionLabel from '../section-label'
+import { usePortfolio } from '@/context/PortfolioData';
 
+// Grouped so a recruiter can scan it in one pass. Edit freely.
 const techStack = [
-    { name: "TypeScript", src: "/icons/typescript.svg" },
-    { name: "JavaScript", src: "/icons/javascript.svg" },
-    { name: "Python", src: "/icons/python.svg" },
-    { name: "Java", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/java/java-original.svg" },
-    { name: "Node.js", src: "/icons/nodejs.svg" },
-    { name: "React", src: "/icons/react.svg" },
-    { name: "Next.js", src: "/icons/nextjs.svg", invertDark: true },
-    { name: "Tailwind CSS", src: "/icons/tailwindcss.svg" },
-    { name: "Express.js", src: "/icons/express.svg", invertDark: true },
-    { name: "MongoDB", src: "/icons/mongodb.svg" },
-    { name: "PostgreSQL", src: "/icons/postgresql.svg" },
-    { name: "MySQL", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/mysql/mysql-original.svg" },
-    { name: "SQL", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/azuresqldatabase/azuresqldatabase-original.svg" },
-    { name: "Git", src: "/icons/git.svg" },
-    { name: "GitHub", src: "/icons/github.svg", invertDark: true },
-    { name: "Docker", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/docker/docker-original.svg" },
-    { name: "Kubernetes", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/kubernetes/kubernetes-plain.svg" },
-    { name: "AWS", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/amazonwebservices/amazonwebservices-original-wordmark.svg", invertDark: true },
-    { name: "Terraform", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/terraform/terraform-original.svg" },
-    { name: "Bash", src: "https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/bash/bash-original.svg", invertDark: true },
-    { name: "Figma", src: "/icons/figma.svg" },
-    { name: "Postman", src: "/icons/postman.svg" },
-    { name: "C++", src: "/icons/cplusplus.svg" },
-    { name: "LangChain", src: "/icons/langchain.svg", invertDark: true },
-    { name: "LangGraph", src: "/icons/langgraph.svg" },
+    { group: 'Languages', items: ['TypeScript', 'JavaScript', 'Python', 'Java', 'C++', 'SQL'] },
+    { group: 'Frontend', items: ['React', 'Next.js', 'Tailwind CSS'] },
+    { group: 'Backend', items: ['Node.js', 'Express', 'MongoDB', 'PostgreSQL', 'MySQL'] },
+    { group: 'AI', items: ['LangChain', 'LangGraph'] },
+    { group: 'Infra', items: ['Docker', 'Kubernetes', 'AWS', 'Terraform', 'Bash', 'Git'] },
+    { group: 'Tools', items: ['GitHub', 'Figma', 'Postman'] },
 ]
 
-export default function Activity() {
-    const [githubUsername, setGithubUsername] = useState("");
+function githubUsername(url) {
+    if (!url?.includes('github.com')) return process.env.NEXT_PUBLIC_GITHUB_USERNAME || '';
+    const parts = url.split('/').filter(Boolean);
+    const name = parts[parts.length - 1];
+    return name && name.toLowerCase() !== 'github.com' ? name : process.env.NEXT_PUBLIC_GITHUB_USERNAME || '';
+}
 
-    useEffect(() => {
-        getPortfolioData()
-            .then(data => {
-                const github = data?.profile?.github?.trim();
-                if (github?.includes('github.com')) {
-                    const parts = github.split('/');
-                    const username = parts[parts.length - 1] || parts[parts.length - 2];
-                    if (username && username.toLowerCase() !== 'github.com') {
-                        setGithubUsername(username);
-                        return;
-                    }
-                }
-                setGithubUsername(process.env.NEXT_PUBLIC_GITHUB_USERNAME || "");
-            })
-            .catch(err => {
-                console.error("Failed to load activity profile:", err);
-                setGithubUsername(process.env.NEXT_PUBLIC_GITHUB_USERNAME || "");
-            });
-    }, []);
+export default function Activity() {
+    const { profile } = usePortfolio();
+    const username = profile ? githubUsername(profile.github?.trim()) : '';
 
     return (
-        <section>
-            {githubUsername && (
-                <div className='mt-12'>
-                    <GithubCalendar username={githubUsername} />
-                </div>
-            )}
+        <>
+            <section className="mt-16" id="activity" aria-label="GitHub activity">
+                <SectionLabel
+                    action={username && (
+                        <a
+                            href={`https://github.com/${username}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="font-mono text-xs text-muted-foreground transition-colors hover:text-foreground"
+                        >
+                            @{username}
+                        </a>
+                    )}
+                >
+                    activity
+                </SectionLabel>
+                {username ? (
+                    <GithubCalendar username={username} />
+                ) : (
+                    <div className="h-[132px] animate-pulse rounded-2xl bg-muted" />
+                )}
+            </section>
 
-            <div className="mt-10">
-                <h2 className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">Tech Stack</h2>
-                <div className="flex flex-wrap items-center gap-3 opacity-95 sm:gap-4">
-                    {techStack.map((tech) => (
-                        <Tooltip key={tech.name}>
-                            <TooltipTrigger asChild>
-                                <img
-                                    src={tech.src}
-                                    alt={tech.name}
-                                    className={`h-6 w-6 cursor-pointer object-contain transition-transform duration-200 hover:scale-110 sm:h-8 sm:w-8 ${tech.invertDark ? 'dark:invert' : ''}`}
-                                />
-                            </TooltipTrigger>
-                            <TooltipContent side="top" sideOffset={6}>
-                                {tech.name}
-                            </TooltipContent>
-                        </Tooltip>
+            <section className="mt-16" id="stack" aria-labelledby="stack-heading">
+<SectionLabel id="stack-heading">stack</SectionLabel>
+                <dl className="divide-y divide-border border-y border-border">
+                    {techStack.map(({ group, items }, i) => (
+                        <div key={group} data-reveal style={{ '--d': i }} className="grid grid-cols-[88px_1fr] gap-4 py-3 sm:grid-cols-[120px_1fr]">
+                            <dt className="pt-px font-mono text-xs leading-6 text-muted-foreground">{group}</dt>
+                            <dd className="flex flex-wrap gap-x-4 gap-y-1 text-sm leading-6 text-foreground">
+                                {items.map((item) => <span key={item}>{item}</span>)}
+                            </dd>
+                        </div>
                     ))}
-                </div>
-            </div>
-        </section>
+                </dl>
+            </section>
+        </>
     )
 }

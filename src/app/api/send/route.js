@@ -10,6 +10,10 @@ if (process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN) {
   });
 }
 
+const escapeHtml = (value) => String(value)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
 const RATE_LIMIT_WINDOW = 60 * 60;
 const MAX_REQUESTS = 3;
 
@@ -40,6 +44,9 @@ export async function POST(request) {
     if (!name || !email || !message) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || name.length > 200 || message.length > 5000) {
+      return NextResponse.json({ error: 'Please check your name, email and message' }, { status: 400 });
+    }
 
     const transporter = nodemailer.createTransport({
       service: 'gmail',
@@ -52,14 +59,14 @@ export async function POST(request) {
     const mailOptions = {
       from: process.env.EMAIL_USER,
       to: process.env.EMAIL_USER, // Sending to your own email address
-      subject: `New message from ${name}`,
+      subject: `Portfolio message from ${name.replace(/[\r\n]+/g, ' ').slice(0, 100)}`,
       replyTo: email,
       html: `
-        <h3>You received a new message from your portfolio contact form!</h3>
-        <p><strong>Name:</strong> ${name}</p>
-        <p><strong>Email:</strong> ${email}</p>
+        <h3>New message from your portfolio contact form</h3>
+        <p><strong>Name:</strong> ${escapeHtml(name)}</p>
+        <p><strong>Email:</strong> ${escapeHtml(email)}</p>
         <p><strong>Message:</strong></p>
-        <p style="white-space: pre-wrap;">${message}</p>
+        <p style="white-space: pre-wrap;">${escapeHtml(message)}</p>
       `,
     };
 
@@ -67,7 +74,8 @@ export async function POST(request) {
 
     return NextResponse.json({ data: 'Message sent successfully' });
   } catch (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    console.error('Contact form error:', error);
+    return NextResponse.json({ error: 'Could not send the message' }, { status: 500 });
   }
 }
 

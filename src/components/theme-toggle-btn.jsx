@@ -40,9 +40,10 @@ const css = `
 export default function ThemeToggleBtn({ toggled, onToggle }) {
   const [play] = useSound("./click.wav");
 
-  const handleClick = () => {
+  const handleClick = (e) => {
     play();
-    onToggle();
+    const r = e.currentTarget.getBoundingClientRect();
+    onToggle({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   };
 
   return (

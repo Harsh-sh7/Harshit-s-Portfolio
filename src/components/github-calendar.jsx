@@ -1,124 +1,116 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
+import Odometer from './motion/odometer'
 import {
     Tooltip,
     TooltipContent,
     TooltipTrigger,
 } from "@/components/ui/tooltip"
 
+// One hue, five steps: the accent carries the chart
 const levelColors = {
-    NONE: "bg-primary/5",
-    FIRST_QUARTILE: "bg-primary/30",
-    SECOND_QUARTILE: "bg-primary/50",
-    THIRD_QUARTILE: "bg-primary/70",
-    FOURTH_QUARTILE: "bg-primary",
+    NONE: "bg-foreground/[0.06]",
+    FIRST_QUARTILE: "bg-signal/30",
+    SECOND_QUARTILE: "bg-signal/55",
+    THIRD_QUARTILE: "bg-signal/80",
+    FOURTH_QUARTILE: "bg-signal",
 }
 
 const MIN_CELL = 10
 const CELL_GAP = 3
 
+const dateLabel = (iso) =>
+    new Date(`${iso}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+
 export default function GithubCalendar({ username }) {
     const [calendarData, setCalendarData] = useState(null)
+    const [failed, setFailed] = useState(false)
+    const scrollRef = useRef(null)
 
     useEffect(() => {
-        fetch(`/api/github-contributions?username=${username}`)
+        fetch(`/api/github-contributions?username=${encodeURIComponent(username)}`)
             .then(res => {
                 if (!res.ok) throw new Error('Failed to fetch contributions');
                 return res.json();
             })
             .then(data => {
-                if (data && data.weeks) {
-                    setCalendarData(data);
-                }
+                if (data?.weeks?.length) setCalendarData(data);
+                else setFailed(true);
             })
-            .catch(err => console.error('GitHub calendar error:', err));
+            .catch(() => setFailed(true));
     }, [username]);
 
+    // On narrow screens show the most recent weeks first
+    useEffect(() => {
+        if (calendarData && scrollRef.current) {
+            scrollRef.current.scrollLeft = scrollRef.current.scrollWidth;
+        }
+    }, [calendarData]);
+
+    if (failed) return null;
+
     if (!calendarData) {
-        return (
-            <div className="flex w-full flex-col gap-3 font-sans animate-pulse">
-                <div className="h-4 w-full" />
-                <div className="h-[72px] w-full rounded bg-muted/30" />
-                <div className="h-4 w-full" />
-            </div>
-        )
+        return <div className="h-[132px] w-full animate-pulse rounded-2xl bg-muted" aria-busy="true" />
     }
 
-    const weeks = calendarData.weeks || []
+    const weeks = calendarData.weeks
     const total = calendarData.totalContributions || 0
-    const firstMonth = new Date(weeks[0].contributionDays[0].date).toLocaleString('default', { month: 'short' })
     const minGridWidth = weeks.length * (MIN_CELL + CELL_GAP)
 
+    // Month labels: placed at the first week whose first day starts a new month
     const months = []
-    let lastMonth = firstMonth
-    let lastMonthWeeks = 0
+    weeks.forEach((week, i) => {
+        const d = new Date(`${week.contributionDays[0].date}T00:00:00`)
+        const label = d.toLocaleString('en-US', { month: 'short' })
+        if (i === 0 || label !== months[months.length - 1]?.label) months.push({ label, index: i })
+    })
+    // Drop a first label that would collide with the second
+    if (months.length > 1 && months[1].index - months[0].index < 3) months.shift()
 
-    weeks.forEach((week) => {
-        const firstDay = week.contributionDays[0].date
-        const month = new Date(firstDay).toLocaleString('default', { month: 'short' })
-
-        if (month !== lastMonth) {
-            months.push({ label: lastMonth, weeks: lastMonthWeeks })
-            lastMonth = month
-            lastMonthWeeks = 0
-        }
-
-        lastMonthWeeks += 1
-    });
-
-    if (lastMonthWeeks > 0) {
-        months.push({ label: lastMonth, weeks: lastMonthWeeks })
-    }
-
-    let initialGapWeeks = 0
-    let endingGapWeeks = 0
-
-    if (months.length > 12) {
-        const first = months[0]
-        const last = months[months.length - 1]
-
-        if (first.weeks < last.weeks) {
-            months.shift()
-            initialGapWeeks = first.weeks
-        } else {
-            months.pop()
-            endingGapWeeks = last.weeks
-        }
-    }
+    const activeDays = weeks.reduce((n, w) => n + w.contributionDays.filter(d => d.contributionCount > 0).length, 0)
 
     return (
-        <div className="flex w-full flex-col gap-3 font-sans">
-            <div className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+        <div data-observe className="surface p-4 sm:p-5">
+            <div className="mb-4 flex items-baseline justify-between gap-4">
+                <p className="text-sm text-foreground">
+                    <Odometer value={total.toLocaleString('en-US')} delay={150} className="font-mono text-xl font-medium tabular-nums tracking-tight" />
+                    <span className="ml-2 text-muted-foreground">contributions in the last year</span>
+                </p>
+                <p className="hidden font-mono text-xs text-muted-foreground sm:block">{activeDays} active days</p>
+            </div>
+
+            <div
+                ref={scrollRef}
+                className="overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            >
                 <div style={{ minWidth: `${minGridWidth}px` }}>
-                    <div className="flex w-full">
-                        {initialGapWeeks > 0 && (
-                            <span style={{ width: `${(initialGapWeeks / weeks.length) * 100}%` }} />
-                        )}
-                        {months.map((m, i) => (
+                    <div className="relative h-4">
+                        {months.map((m) => (
                             <span
-                                key={i}
-                                className="text-[11px] text-muted-foreground overflow-hidden"
-                                style={{ width: `${(m.weeks / weeks.length) * 100}%` }}
+                                key={`${m.label}-${m.index}`}
+                                className="absolute font-mono text-[11px] leading-4 text-muted-foreground"
+                                style={{ left: `${(m.index / weeks.length) * 100}%` }}
                             >
                                 {m.label}
                             </span>
                         ))}
-                        {endingGapWeeks > 0 && (
-                            <span style={{ width: `${(endingGapWeeks / weeks.length) * 100}%` }} />
-                        )}
                     </div>
 
-                    <div className="flex w-full gap-[3px] mt-1">
+                    <div className="mt-2 flex w-full gap-[3px]" role="img" aria-label={`${total} GitHub contributions in the last year`}>
                         {weeks.map((week, weekIndex) => (
                             <div key={weekIndex} className="flex flex-1 flex-col gap-[3px]">
                                 {week.contributionDays.map((day, dayIndex) => (
-                                    <Tooltip key={dayIndex}>
+                                    <Tooltip key={day.date}>
                                         <TooltipTrigger asChild>
-                                            <div className={`aspect-square w-full rounded-[2px] ${levelColors[day.contributionLevel]}`} />
+                                            <div
+                                                className={`cal-cell aspect-square w-full rounded-[3px] ${levelColors[day.contributionLevel]}`}
+                                                style={{ '--w': weekIndex, '--day': dayIndex }}
+                                            />
                                         </TooltipTrigger>
                                         <TooltipContent side="top" sideOffset={4} className="px-2 py-1.5 text-xs">
-                                            <strong className="font-medium">{day.contributionCount}</strong> contributions on {new Date(day.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                            <span className="font-medium tabular-nums">{day.contributionCount}</span>{' '}
+                                            {day.contributionCount === 1 ? 'contribution' : 'contributions'} on {dateLabel(day.date)}
                                         </TooltipContent>
                                     </Tooltip>
                                 ))}
@@ -128,19 +120,12 @@ export default function GithubCalendar({ username }) {
                 </div>
             </div>
 
-            <div className="flex items-center justify-between font-mono text-[11px] text-muted-foreground">
-                <span>
-                    <strong className="font-semibold text-foreground">{total}</strong> contributions last year
-                </span>
-                <div className="flex items-center gap-1.5">
-                    <span>Less</span>
-                    <div className="flex gap-[3px]">
-                        {Object.values(levelColors).map((color, i) => (
-                            <div key={i} className={`h-[10px] w-[10px] rounded-[2px] ${color}`} />
-                        ))}
-                    </div>
-                    <span>More</span>
-                </div>
+            <div className="mt-3 flex items-center justify-end gap-1.5 font-mono text-[11px] text-muted-foreground">
+                <span>Less</span>
+                {Object.values(levelColors).map((color, i) => (
+                    <span key={i} className={`size-[10px] rounded-[3px] ${color}`} />
+                ))}
+                <span>More</span>
             </div>
         </div>
     )

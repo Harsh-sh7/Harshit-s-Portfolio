@@ -11,7 +11,8 @@ export default function CardStack({ items = [] }) {
     return Object.fromEntries(
       items.map((item, idx) => {
         const key = item.id || item._id || idx.toString();
-        return [key, (Math.random() - 0.5) * 10];
+        // Fixed pattern, not Math.random(): server and client must render the same tilt
+        return [key, [-3.5, 2.5, -1.5, 4, -2.5, 1.5][idx % 6]];
       })
     );
   }, [items]);
@@ -38,7 +39,7 @@ export default function CardStack({ items = [] }) {
       <div className="w-full max-w-lg">
         <div className="relative w-full aspect-[3/2.6]">
           {[...stack].reverse().map(({ item, depth }) => {
-            const key = item.id || item._id || Math.random().toString();
+            const key = item.id || item._id || items.indexOf(item).toString();
             return (
               <div
                 key={key}
@@ -78,13 +79,13 @@ export default function CardStack({ items = [] }) {
 
       {N > 1 && (
         <div className="flex items-center gap-4 mt-10">
-          <Button variant="outline" size="icon-lg" onClick={movePrev}>
+          <Button variant="outline" size="icon-lg" onClick={movePrev} aria-label="Previous photo">
             <ChevronLeft />
           </Button>
           <span className="text-sm font-medium text-muted-foreground tabular-nums w-12 text-center">
             {current + 1} / {N}
           </span>
-          <Button variant="outline" size="icon-lg" onClick={moveNext}>
+          <Button variant="outline" size="icon-lg" onClick={moveNext} aria-label="Next photo">
             <ChevronRight />
           </Button>
         </div>

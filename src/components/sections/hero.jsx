@@ -1,192 +1,193 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { Code2, MapPin, Mail, Clock, Globe, User2 } from 'lucide-react'
-import { FileText } from 'lucide-react'
-import { SiGithub, SiX, SiLeetcode } from "react-icons/si";
+import React from 'react';
+import { MapPin, Mail, Clock, FileText, ArrowUpRight } from 'lucide-react';
+import { SiGithub, SiLeetcode, SiCodeforces } from "react-icons/si";
 import { FaLinkedin } from "react-icons/fa";
-import RelativeTime from '../relative-time'
-import TechBadge from '../tech-badge'
-import { Button } from '../ui/button';
-import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
-import { getPortfolioData } from '@/lib/dataCache';
+import RelativeTime from '../relative-time';
+import { usePortfolio } from '@/context/PortfolioData';
+import Odometer from '../motion/odometer';
+import SplitName from '../motion/split-name';
+import Magnetic from '../motion/magnetic';
 
-export default function Hero() {
-    const [profile, setProfile] = useState(null);
+const formatRank = (rank) => rank ? rank.charAt(0).toUpperCase() + rank.slice(1) : null;
 
-    useEffect(() => {
-        getPortfolioData()
-            .then(data => { if (data?.profile) setProfile(data.profile); })
-            .catch(err => console.error("Failed to load profile in hero:", err));
-    }, []);
+function Stats({ stats, profile }) {
+    const lc = stats?.leetcode;
+    const cf = stats?.codeforces;
+    const items = [
+        lc?.rating && {
+            value: lc.rating,
+            label: 'LeetCode rating',
+            meta: lc.topPercentage ? `top ${lc.topPercentage}%` : null,
+            href: profile.leetcode,
+        },
+        cf?.rating && {
+            value: cf.rating,
+            label: 'Codeforces rating',
+            meta: formatRank(cf.rank),
+            href: profile.codeforces,
+        },
+        lc?.solved && {
+            value: lc.solved,
+            label: 'Problems solved',
+            meta: 'on LeetCode',
+            href: profile.leetcode,
+        },
+    ].filter(Boolean);
 
-    if (!profile) return (
-        <section className="animate-pulse">
-            {/* Avatar + name row */}
-            <div className="md:mb-8 mb-6 flex flex-row items-start gap-3.5 md:gap-4">
-                <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl bg-muted shrink-0" />
-                <div className="flex flex-col gap-2 flex-1 pt-1">
-                    <div className="h-7 w-48 bg-muted rounded-lg" />
-                    <div className="h-4 w-36 bg-muted rounded" />
+    if (items.length === 0) return null;
+    let digitsBefore = 0;
+
+    return (
+        <dl style={{ "--s": 3 }} className="hero-in mt-8 grid grid-cols-3 divide-x divide-border rounded-2xl border border-border bg-card">
+            {items.map((s) => {
+                const delay = 650 + digitsBefore * 40;
+                digitsBefore += String(s.value).length;
+                return (
+                <a
+                    key={s.label}
+                    href={s.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="group flex flex-col gap-1 px-4 py-4 transition-colors duration-150 first:rounded-l-2xl last:rounded-r-2xl hover:bg-accent/60 sm:px-5"
+                >
+                    <dt className="order-2 text-xs text-muted-foreground sm:text-[13px]">{s.label}</dt>
+                    <dd className="order-1 font-mono text-2xl font-medium tabular-nums tracking-tight text-foreground sm:text-[28px]">
+                        <Odometer value={s.value} delay={delay} />
+                    </dd>
+                    {s.meta && (
+                        <dd className="order-3 font-mono text-[11px] text-muted-foreground/80 sm:text-xs">{s.meta}</dd>
+                    )}
+                </a>
+                );
+            })}
+        </dl>
+    );
+}
+
+function HeroSkeleton() {
+    return (
+        <section aria-busy="true" className="animate-pulse">
+            <div className="mb-8 flex items-center gap-4">
+                <div className="size-16 shrink-0 rounded-2xl bg-muted" />
+                <div className="flex flex-1 flex-col gap-2">
+                    <div className="h-8 w-52 rounded-lg bg-muted" />
+                    <div className="h-4 w-40 rounded bg-muted" />
                 </div>
             </div>
-            {/* Info rows */}
-            <div className="mb-5 md:mb-10 grid grid-cols-1 gap-4 md:grid-cols-2">
-                {[1,2,3,4].map(i => (
-                    <div key={i} className="flex items-center gap-2">
-                        <div className="w-6 h-6 rounded-lg bg-muted shrink-0" />
-                        <div className="h-3.5 bg-muted rounded" style={{ width: `${60 + i * 8}%` }} />
-                    </div>
-                ))}
+            <div className="space-y-3">
+                <div className="h-5 w-full rounded bg-muted" />
+                <div className="h-5 w-11/12 rounded bg-muted" />
+                <div className="h-5 w-2/3 rounded bg-muted" />
             </div>
-            {/* Tech badges */}
-            <div className="flex flex-wrap gap-2 mb-6">
-                {[1,2,3,4,5].map(i => <div key={i} className="h-6 w-16 bg-muted rounded-full" />)}
-            </div>
-            {/* Buttons */}
-            <div className="flex gap-3">
-                <div className="h-9 w-32 bg-muted rounded-lg" />
-                <div className="h-9 w-28 bg-muted rounded-lg" />
+            <div className="mt-8 h-[92px] rounded-2xl bg-muted" />
+            <div className="mt-8 flex gap-2">
+                <div className="h-10 w-28 rounded-lg bg-muted" />
+                <div className="h-10 w-28 rounded-lg bg-muted" />
             </div>
         </section>
     );
+}
+
+export default function Hero() {
+    const { profile, stats } = usePortfolio();
+
+    if (!profile) return <HeroSkeleton />;
+
+    const socials = [
+        { label: 'GitHub', href: profile.github, icon: SiGithub },
+        { label: 'LinkedIn', href: profile.linkedin, icon: FaLinkedin },
+        { label: 'LeetCode', href: profile.leetcode, icon: SiLeetcode },
+        { label: 'Codeforces', href: profile.codeforces, icon: SiCodeforces },
+    ].filter((s) => s.href);
 
     return (
-        <section>
-            <div className="md:mb-8 mb-6 flex flex-row items-start gap-3.5 md:gap-4 relative">
-                <img
-                    alt={profile.name}
-                    className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl object-cover border border-border shrink-0"
-                    src={profile.imageUrl}
-                />
-                <div className="flex flex-col md:gap-1 gap-0.5 flex-1">
-                    <div className="flex items-start sm:items-center gap-2 sm:gap-3 flex-col sm:flex-row">
-                        <h1 className="text-2xl font-inter sm:text-3xl md:text-4xl font-semibold tracking-normal">
-                            {profile.name}
-                        </h1>
-                        <div className="hidden md:flex items-center gap-1.5 px-2 py-1 rounded-full bg-muted border border-border">
-                            <div className="w-2 h-2 rounded-full bg-green-500" />
-                            <span className="text-xs font-inter text-muted-foreground">Available for work</span>
-                        </div>
-                    </div>
-                    <p className="text-muted-foreground text-sm sm:text-lg">
-                        {profile.role}
-                    </p>
+        <section aria-labelledby="hero-name">
+            <div className="flex items-center gap-4">
+                {profile.imageUrl && (
+                    <img
+                        alt=""
+                        width={64}
+                        height={64}
+                        className="avatar-in size-14 shrink-0 rounded-2xl border border-border object-cover sm:size-16"
+                        src={profile.imageUrl}
+                    />
+                )}
+                <div className="min-w-0">
+                    <h1 id="hero-name" className="text-[28px] font-medium leading-tight tracking-[-0.02em] text-foreground sm:text-4xl">
+                        <SplitName text={profile.name} />
+                    </h1>
+                    <p style={{ "--s": 0 }} className="hero-in mt-1 text-[15px] text-muted-foreground sm:text-base">{profile.role}</p>
                 </div>
             </div>
 
-            <div className="mb-5 md:mb-10">
-                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-                    <div className="space-y-1.5">
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <Code2 className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <span className="text-xs text-muted-foreground md:text-sm">{profile.role}</span>
-                            </div>
-                        </div>
+            <p style={{ "--s": 1 }} className="hero-in mt-8 text-pretty text-lg leading-[1.6] text-foreground sm:text-xl sm:leading-[1.55]">
+                {profile.bio}
+            </p>
 
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <MapPin className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <span className="text-xs text-muted-foreground md:text-sm">{profile.location}</span>
-                            </div>
-                        </div>
+            <ul style={{ "--s": 2 }} className="hero-in mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted-foreground">
+                <li className="flex items-center gap-2">
+                    <span className="relative flex size-2">
+                        <span className="live-ring absolute inset-0 rounded-full bg-signal" aria-hidden />
+                        <span className="absolute inset-0 rounded-full bg-signal" />
+                    </span>
+                    <span className="text-foreground">Available for work</span>
+                </li>
+                {profile.location && (
+                    <li className="flex items-center gap-2">
+                        <MapPin className="size-4" strokeWidth={1.5} aria-hidden />
+                        {profile.location}
+                    </li>
+                )}
+                <li className="flex items-center gap-2">
+                    <Clock className="size-4" strokeWidth={1.5} aria-hidden />
+                    <RelativeTime />
+                </li>
+                <li>he/him</li>
+            </ul>
 
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <Mail className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <a href={`mailto:${profile.email}`} target="_blank" className="text-xs text-muted-foreground transition-all ease-in-out hover:underline md:text-sm">
-                                    {profile.email}
-                                </a>
-                            </div>
-                        </div>
-                    </div>
+            <Stats stats={stats} profile={profile} />
 
-                    <div className="hidden space-y-1.5 md:block">
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <Clock className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <RelativeTime />
-                            </div>
-                        </div>
+            <div style={{ "--s": 4 }} className="hero-in mt-8 flex flex-wrap items-center gap-3">
+                <Magnetic>
+                <a
+                    href={profile.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground transition-[background-color,transform] duration-150 hover:bg-primary/85 active:scale-[0.98]"
+                >
+                    <FileText className="size-4" strokeWidth={1.5} aria-hidden />
+                    Resume
+                    <ArrowUpRight className="size-3.5 opacity-60" aria-hidden />
+                </a>
+                </Magnetic>
+                <Magnetic>
+                <a
+                    href="#contact"
+                    className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-card px-4 text-sm font-medium text-foreground transition-[background-color,border-color,transform] duration-150 hover:border-foreground/15 hover:bg-accent active:scale-[0.98]"
+                >
+                    <Mail className="size-4" strokeWidth={1.5} aria-hidden />
+                    Get in touch
+                </a>
+                </Magnetic>
 
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <Globe className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <a href={profile.portfolioUrl} target="_blank" className="text-xs text-muted-foreground transition-all ease-in-out hover:underline md:text-sm">
-                                    {profile.portfolioUrl.replace(/^https?:\/\//, '')}
-                                </a>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 md:gap-3">
-                            <span className="flex h-6 w-6 items-center justify-center rounded-lg border border-border bg-muted/50 md:h-[1.6rem] md:w-[1.6rem]">
-                                <User2 className="w-3.5 h-3.5 text-muted-foreground" strokeWidth={1.5} />
-                            </span>
-                            <div className="flex items-center gap-1.5 md:gap-2">
-                                <span className="text-xs text-muted-foreground md:text-sm">he/him</span>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div className="mb-5 md:mb-8">
-                <p className="text-sm leading-loose text-muted-foreground sm:text-[15px] sm:leading-[2.3]">
-                    {profile.bio}
-                </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-2 mt-6">
-                <div className="flex flex-wrap items-center gap-2">
-                    <Button size="sm" asChild className="h-9 gap-2">
-                        <a href={profile.resumeUrl} target="_blank" rel="noopener noreferrer">
-                            <FileText className="h-4 w-4" strokeWidth={1.5} />
-                            <span className="text-[13px] font-light">Resume</span>
+                <div className="ml-1 flex items-center gap-1">
+                    {socials.map(({ label, href, icon: Icon }) => (
+                        <a
+                            key={label}
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={label}
+                            title={label}
+                            className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 hover:bg-accent hover:text-foreground"
+                        >
+                            <Icon className="size-[18px]" aria-hidden />
                         </a>
-                    </Button>
-
-                    <Button variant="outline" size="sm" asChild className="h-9 gap-2">
-                        <a href="#contact">
-                            <Mail className="h-4 w-4" strokeWidth={1.5} />
-                            <span className="text-[13px] font-light">Contact</span>
-                        </a>
-                    </Button>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="mx-1 hidden h-5 w-px bg-border sm:block" />
-
-                    <Button variant="outline" size="icon" asChild className="h-9 w-9 relative group">
-                        <a href={profile.linkedin} target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">
-                            <FaLinkedin className="h-4 w-4" />
-                        </a>
-                    </Button>
-
-                    <Button variant="outline" size="icon" asChild className="h-9 w-9 relative group">
-                        <a href={profile.github} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-                            <SiGithub className="h-4 w-4" />
-                        </a>
-                    </Button>
-
-                    <Button variant="outline" size="icon" asChild className="h-9 w-9 relative group">
-                        <a href={profile.leetcode} target="_blank" rel="noopener noreferrer" aria-label="LeetCode">
-                            <SiLeetcode className="h-4 w-4" />
-                        </a>
-                    </Button>
+                    ))}
                 </div>
             </div>
         </section>
-    )
+    );
 }

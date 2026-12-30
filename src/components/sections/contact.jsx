@@ -1,148 +1,122 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { Calendar, Mail, ArrowUpRight, Loader2, CheckCircle2, XCircle, ArrowRight } from 'lucide-react';
+import React, { useState } from 'react'
+import { Calendar, Mail, ArrowUpRight, Loader2, Check } from 'lucide-react';
 import { FiLinkedin } from "react-icons/fi";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
+import SectionLabel from '../section-label';
 import { socialLinks } from '@/lib/config';
-import { getPortfolioData } from '@/lib/dataCache';
+import { usePortfolio } from '@/context/PortfolioData';
+
+function ContactRow({ href, icon: Icon, title, meta, external = true }) {
+    return (
+        <a
+            href={href}
+            {...(external && { target: '_blank', rel: 'noopener noreferrer' })}
+            className="group flex items-center gap-3 rounded-xl border border-border bg-background px-4 py-3 transition-colors duration-150 hover:border-foreground/15 hover:bg-accent/60"
+        >
+            <Icon className="size-[18px] shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" strokeWidth={1.5} aria-hidden />
+            <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm text-foreground">{title}</span>
+                <span className="block text-xs text-muted-foreground">{meta}</span>
+            </span>
+            <ArrowUpRight className="size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
+        </a>
+    )
+}
 
 export default function Contact() {
     const [status, setStatus] = useState('idle');
-    const [profile, setProfile] = useState(null);
+    const [error, setError] = useState('');
+    const { profile } = usePortfolio();
 
-    useEffect(() => {
-        getPortfolioData()
-            .then(data => { if (data?.profile) setProfile(data.profile); })
-            .catch(err => console.error("Failed to load contact profile:", err));
-    }, []);
+    const email = profile?.email || socialLinks.email;
+    const busy = status === 'loading';
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         setStatus('loading');
-        
-        const form = e.target;
+        setError('');
+
+        const form = e.currentTarget;
         const formData = new FormData(form);
-        const data = {
-            name: formData.get('name'),
-            email: formData.get('email'),
-            message: formData.get('message'),
-            honeypot: formData.get('honeypot'),
-        };
 
         try {
             const response = await fetch('/api/send', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(data),
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    name: formData.get('name'),
+                    email: formData.get('email'),
+                    message: formData.get('message'),
+                    honeypot: formData.get('honeypot'),
+                }),
             });
 
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.error || errorData.error?.message || 'Something went wrong');
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.error || 'Something went wrong');
             }
 
             setStatus('success');
             form.reset();
-            
-            setTimeout(() => setStatus('idle'), 5000);
-        } catch (error) {
-            console.error('Error sending message:', error);
+        } catch (err) {
+            setError(err.message);
             setStatus('error');
-            
-            setTimeout(() => setStatus('idle'), 5000);
         }
     };
 
     return (
-        <section className="mt-20" id="contact">
-            <h2 className="mb-4 text-xs uppercase tracking-widest text-muted-foreground">Let's Work Together</h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                <div className="font-geist px-6 sm:px-6 py-5 sm:py-5 rounded-xl bg-card/70 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200 flex flex-col">
-                    <div className="mb-4 sm:mb-5">
-                        <h3 className="text-lg font-medium text-foreground mb-1.5">Get in Touch</h3>
-                        <p className="text-sm text-muted-foreground leading-[1.6]">Choose your preferred method to connect and let's discuss your project.</p>
-                    </div>
-                    <div className="space-y-3">
-                        <a href={profile?.calcomUrl || socialLinks.calcom} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-lg bg-background/50 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200 ease-out group">
-                            <div className="text-muted-foreground group-hover:text-foreground transition-colors">
-                                <Calendar className='size-4.5' />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-xs sm:text-sm text-foreground/80 mb-0.5">Schedule a free call</p>
-                                <p className="text-[10px] sm:text-xs text-muted-foreground/60">30-minute strategy session</p>
-                            </div>
-                            <ArrowUpRight className='size-3.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors' />
-                        </a>
-
-                        <a href={profile?.email ? `mailto:${profile.email}` : `mailto:${socialLinks.email}`} className="flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-lg bg-background/50 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200 ease-out group">
-                            <div className="text-muted-foreground group-hover:text-foreground transition-colors">
-                                <Mail className='size-4.5' />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-xs sm:text-sm text-foreground/80 mb-0.5 truncate">{profile?.email || socialLinks.email}</p>
-                                <p className="text-[10px] sm:text-xs text-muted-foreground/60">Quick inquiries &amp; questions</p>
-                            </div>
-                            <ArrowUpRight className='size-3.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors' />
-                        </a>
-
-                        <a href={profile?.linkedin || socialLinks.linkedin} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 px-4 py-2.5 sm:py-3 rounded-lg bg-background/50 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200 ease-out group">
-                            <div className="text-muted-foreground group-hover:text-foreground transition-colors">
-                                <FiLinkedin className='size-4.5' />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                                <p className="text-xs sm:text-sm text-foreground/80 mb-0.5">Connect on LinkedIn</p>
-                                <p className="text-[10px] sm:text-xs text-muted-foreground/60">Follow for updates &amp; insights</p>
-                            </div>
-                            <ArrowUpRight className='size-3.5 text-muted-foreground/50 group-hover:text-muted-foreground transition-colors' />
-                        </a>
-
-                    </div>
-                    <div className="mt-auto pt-4 border-t border-border/50">
-                        <p className="text-[10px] text-muted-foreground/60">Response within 24 hours • Available for hire</p>
+        <section className="mt-16" id="contact" aria-labelledby="contact-heading">
+            <SectionLabel id="contact-heading">contact</SectionLabel>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div data-reveal className="surface flex flex-col p-5 sm:p-6">
+                    <h3 className="text-[17px] font-medium text-foreground">Let’s work together</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                        I’m available for work and reply within 24 hours.
+                    </p>
+                    <div className="mt-5 space-y-2">
+                        <ContactRow href={`mailto:${email}`} icon={Mail} title={email} meta="Email" external={false} />
+                        <ContactRow href={profile?.calcomUrl || socialLinks.calcom} icon={Calendar} title="Book a 30-minute call" meta="cal.com" />
+                        <ContactRow href={profile?.linkedin || socialLinks.linkedin} icon={FiLinkedin} title="Connect on LinkedIn" meta="linkedin.com" />
                     </div>
                 </div>
 
-                <div className="font-geist px-6 sm:px-6 py-5 sm:py-5 rounded-xl bg-card/70 border border-border/50 hover:border-border hover:bg-accent/50 transition-all duration-200 flex flex-col">
-                    <div className="mb-4">
-                        <h3 className="text-base sm:text-lg font-medium text-foreground mb-1.5">Send a Message</h3>
-                        <p className="text-sm text-muted-foreground leading-[1.6]">Prefer to write? Fill out the form and I'll get back to you within 24 hours.</p>
-                    </div>
-                    <form className="space-y-3 flex-1 flex flex-col" onSubmit={handleSubmit}>
-                        <input type="text" name="honeypot" style={{ display: 'none' }} tabIndex="-1" autoComplete="off" />
-                        
-                        <Input type="text" placeholder="Full Name" disabled={status === 'loading' || status === 'success'} required name="name" />
+                <div data-reveal style={{ "--d": 1 }} className="surface flex flex-col p-5 sm:p-6">
+                    <h3 className="text-[17px] font-medium text-foreground">Send a message</h3>
+                    <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">It lands straight in my inbox.</p>
 
-                        <Input type="email" placeholder="Email Address" disabled={status === 'loading' || status === 'success'} required name="email" />
-                        <Textarea rows="4" name="message" placeholder="Your Message" disabled={status === 'loading' || status === 'success'} className="resize-none flex-1" required></Textarea>
-                        <Button type="submit" disabled={status === 'loading' || status === 'success'} className="w-full gap-2 group py-5">
-                            {status === 'loading' ? (
-                                <>
-                                    <Loader2 className="h-4 w-4 animate-spin" />
-                                    <span>Sending...</span>
-                                </>
-                            ) : status === 'success' ? (
-                                <>
-                                    <CheckCircle2 className="h-4 w-4 text-green-500" />
-                                    <span className="text-green-500">Message Sent!</span>
-                                </>
-                            ) : status === 'error' ? (
-                                <>
-                                    <XCircle className="h-4 w-4 text-red-500" />
-                                    <span className="text-red-500">Failed to Send (Retry)</span>
-                                </>
-                            ) : (
-                                <>
-                                    <span>Send Message</span>
-                                    <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform ease-out" />
-                                </>
+                    {status === 'success' ? (
+                        <div className="mt-5 flex flex-1 flex-col items-start justify-center gap-3 rounded-xl border border-border bg-background p-5" role="status">
+                            <span className="flex size-8 items-center justify-center rounded-full bg-signal/15 text-signal">
+                                <Check className="size-4" aria-hidden />
+                            </span>
+                            <p className="text-sm text-foreground">Message sent. I’ll get back to you within a day.</p>
+                            <button type="button" onClick={() => setStatus('idle')} className="text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground">
+                                Send another
+                            </button>
+                        </div>
+                    ) : (
+                        <form className="mt-5 flex flex-1 flex-col gap-3" onSubmit={handleSubmit}>
+                            <input type="text" name="honeypot" className="hidden" tabIndex={-1} autoComplete="off" aria-hidden />
+                            <label className="sr-only" htmlFor="contact-name">Name</label>
+                            <Input id="contact-name" type="text" placeholder="Name" autoComplete="name" disabled={busy} required name="name" />
+                            <label className="sr-only" htmlFor="contact-email">Email</label>
+                            <Input id="contact-email" type="email" placeholder="Email" autoComplete="email" disabled={busy} required name="email" />
+                            <label className="sr-only" htmlFor="contact-message">Message</label>
+                            <Textarea id="contact-message" rows={4} name="message" placeholder="What are you building?" disabled={busy} className="flex-1 resize-none" required />
+                            {status === 'error' && (
+                                <p className="text-sm text-destructive" role="alert">
+                                    {error === 'Too many requests. Please try again later.' ? error : "Couldn't send that. Try again, or email me directly."}
+                                </p>
                             )}
-                        </Button>
-                    </form>
+                            <Button type="submit" disabled={busy} className="h-10 w-full gap-2">
+                                {busy ? <><Loader2 className="size-4 animate-spin" aria-hidden /> Sending</> : 'Send message'}
+                            </Button>
+                        </form>
+                    )}
                 </div>
             </div>
         </section>

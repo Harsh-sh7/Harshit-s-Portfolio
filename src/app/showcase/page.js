@@ -57,12 +57,13 @@ export default function Showcase() {
 
     return (
         <main
-            className='px-6 pb-12 pt-36 w-full max-w-3xl mx-auto min-h-[calc(100vh-5rem)]'
+            id="main"
+            className='mx-auto min-h-[calc(100vh-5rem)] w-full max-w-3xl px-6 pb-16 pt-28 sm:pt-36'
         >
             <div className="mb-8">
-                <h1 className='text-3xl font-bold capitalize'>Showcase</h1>
-                <p className='text-sm text-muted-foreground mt-1 mb-2'>
-                    Explore my creations gallery.
+                <h1 className='text-3xl font-medium tracking-[-0.02em] sm:text-4xl'>Showcase</h1>
+                <p className='mt-2 text-[17px] text-muted-foreground'>
+                    Every project, plus the things I make on the side.
                 </p>
             </div>
             
@@ -75,19 +76,19 @@ export default function Showcase() {
                 <div className='flex flex-wrap content-start text-foreground gap-4'>
                     {folders.map(folder => {
                         return (
-                            <div
+                            <button
+                                type="button"
                                 key={folder.category}
-                                tabIndex={0}
-                                onClick={(e) => router.push(`/showcase/${encodeURIComponent(folder.category)}`)}
-                                className="flex flex-col items-center gap-2 p-3 rounded-md cursor-pointer select-none transition-colors w-28 hover:bg-muted group"
+                                onClick={() => router.push(`/showcase/${encodeURIComponent(folder.category)}`)}
+                                className="group flex w-28 cursor-pointer select-none flex-col items-center gap-2 rounded-xl p-3 transition-colors hover:bg-muted"
                             >
                                 <FolderIcon className='size-16 pointer-events-none' />
                                 <span
-                                    className="text-xs text-center w-full truncate px-1 text-muted-foreground group-hover:text-primary font-semibold"
+                                    className="w-full truncate px-1 text-center text-[13px] text-muted-foreground group-hover:text-foreground"
                                 >
                                     {folder.category}
                                 </span>
-                            </div>
+                            </button>
                         );
                     })}
                 </div>

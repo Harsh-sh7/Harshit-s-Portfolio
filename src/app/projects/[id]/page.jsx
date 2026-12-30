@@ -5,7 +5,9 @@ import { notFound, useRouter } from 'next/navigation';
 import { Globe, ChevronLeft, Heart, Link as LinkIcon, Share2, MessageSquare, ArrowUpRight } from 'lucide-react';
 import { FiGithub } from "react-icons/fi";
 import Link from 'next/link';
-import { getPortfolioData, getProjectById } from '@/lib/dataCache';
+import { getProjectById } from '@/lib/dataCache';
+import { renderMarkdown } from '@/lib/markdown';
+import { usePortfolio } from '@/context/PortfolioData';
 
 // Lazy video: only starts loading when near the viewport
 function LazyVideo({ src, className, ...props }) {
@@ -28,33 +30,6 @@ function LazyVideo({ src, className, ...props }) {
     );
 }
 
-const renderMarkdown = (text) => {
-    if (!text) return "";
-    let html = text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
-    
-    // Bold: **text** or __text__
-    html = html.replace(/\*\*(.*?)\*\*/g, "<strong class='text-foreground font-bold'>$1</strong>");
-    html = html.replace(/__(.*?)__/g, "<strong class='text-foreground font-bold'>$1</strong>");
-    
-    // Italic: *text* or _text_
-    html = html.replace(/\*(.*?)\*/g, "<em>$1</em>");
-    html = html.replace(/_(.*?)_/g, "<em>$1</em>");
-
-    // Code: `code`
-    html = html.replace(/`(.*?)`/g, "<code class='bg-muted px-1.5 py-0.5 rounded font-mono text-sm'>$1</code>");
-    
-    // Links: [text](url)
-    html = html.replace(/\[(.*?)\]\((.*?)\)/g, "<a href='$2' target='_blank' rel='noopener noreferrer' class='text-primary underline hover:text-primary/80 transition-colors'>$1</a>");
-    
-    // Newlines to <br />
-    html = html.replace(/\n/g, "<br />");
-    
-    return <span dangerouslySetInnerHTML={{ __html: html }} />;
-};
-
 export default function ProjectDetailPage({ params }) {
     const resolvedParams = use(params);
     const id = resolvedParams.id;
@@ -64,7 +39,8 @@ export default function ProjectDetailPage({ params }) {
     const [loading, setLoading]       = useState(true);
     const [liked, setLiked]           = useState(false);
     const [likesCount, setLikesCount] = useState(0);
-    const [profileName, setProfileName] = useState('Developer');
+    const { profile } = usePortfolio();
+    const profileName = profile?.name || 'Harshit Shakya';
     const [copied, setCopied]         = useState(false);
 
     useEffect(() => {
@@ -95,15 +71,15 @@ export default function ProjectDetailPage({ params }) {
                 }
             }
 
-            // Profile name from shared cache — no extra request
-            getPortfolioData()
-                .then(data => { if (!cancelled && data?.profile?.name) setProfileName(data.profile.name); })
-                .catch(() => {});
         }
 
         load();
         return () => { cancelled = true; };
     }, [id]);
+
+    useEffect(() => {
+        if (project?.title) document.title = `${project.title} · Harshit Shakya`;
+    }, [project?.title]);
 
     const handleLike = async () => {
         if (liked) return; // Prevent multiple likes in same session
@@ -147,7 +123,7 @@ export default function ProjectDetailPage({ params }) {
 
     if (loading) {
         return (
-            <main className='px-6 pb-24 pt-32 sm:pt-36 w-full max-w-4xl mx-auto'>
+            <main id="main" className='px-6 pb-24 pt-32 sm:pt-36 w-full max-w-4xl mx-auto'>
                 {/* Skeleton — matches real layout to avoid layout shift */}
                 <div className="animate-pulse space-y-8">
                     {/* Back nav */}
@@ -183,7 +159,7 @@ export default function ProjectDetailPage({ params }) {
     const blocks = caseStudy.blocks || [];
 
     return (
-        <main className='px-6 pb-24 pt-32 sm:pt-36 w-full max-w-4xl mx-auto'>
+        <main id="main" className='px-6 pb-24 pt-32 sm:pt-36 w-full max-w-4xl mx-auto'>
             {/* Breadcrumb back navigation */}
             <div className="mb-8 flex items-center justify-between">
                 <Link 
@@ -191,25 +167,25 @@ export default function ProjectDetailPage({ params }) {
                     className="group flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                     <ChevronLeft className="size-4 transition-transform group-hover:-translate-x-0.5" />
-                    Back to Portfolio
+                    Back to projects
                 </Link>
                 
-                <div className="text-xs text-muted-foreground font-mono">
-                    Harsh.so / projects / {project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}
+                <div className="hidden font-mono text-xs text-muted-foreground sm:block">
+                    ~/projects/<span className="text-foreground">{project.title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}</span>
                 </div>
             </div>
 
             {/* Main Showcase Header Card */}
-            <div className="border border-border/50 rounded-2xl bg-card/40 backdrop-blur-md p-6 sm:p-8 mb-10 space-y-6">
+            <div className="surface mb-12 space-y-6 p-6 sm:p-8">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <img 
                             src={project.image} 
-                            alt={project.title} 
-                            className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-xl border border-border/80 shadow-md shrink-0 bg-muted" 
+                            alt="" 
+                            className="w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-xl border border-border shrink-0 bg-muted" 
                         />
                         <div>
-                            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">{project.title}</h1>
+                            <h1 className="text-2xl font-medium tracking-[-0.02em] text-foreground sm:text-3xl">{project.title}</h1>
                             <p className="text-xs sm:text-sm text-muted-foreground mt-0.5">By {profileName}</p>
                         </div>
                     </div>
@@ -218,14 +194,14 @@ export default function ProjectDetailPage({ params }) {
                     <div className="flex flex-wrap gap-2 items-center">
                         <button 
                             onClick={copyProjectUrl} 
-                            className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-border transition-all ${copied ? 'bg-green-500/10 border-green-500/30 text-green-500' : 'bg-background hover:bg-accent text-muted-foreground hover:text-foreground'}`}
+                            className={`flex h-8 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors ${copied ? 'border-signal/30 bg-signal/10 text-signal' : 'border-border bg-background text-muted-foreground hover:bg-accent hover:text-foreground'}`}
                         >
                             <LinkIcon size={12} />
-                            {copied ? 'Copied!' : 'Copy URL'}
+                            {copied ? 'Copied' : 'Copy link'}
                         </button>
                         <button 
                             onClick={handleShare}
-                            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full border border-border bg-background hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+                            className="flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                         >
                             <Share2 size={12} />
                             Share
@@ -235,9 +211,9 @@ export default function ProjectDetailPage({ params }) {
                                 href={project.link} 
                                 target="_blank" 
                                 rel="noreferrer" 
-                                className="flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium rounded-full bg-primary text-primary-foreground hover:bg-primary/95 transition-colors"
+                                className="flex h-8 items-center gap-1.5 rounded-lg bg-primary px-3.5 text-xs font-medium text-primary-foreground transition-colors hover:bg-primary/85"
                             >
-                                Visit Live
+                                Live site
                                 <ArrowUpRight size={12} />
                             </a>
                         )}
@@ -246,7 +222,7 @@ export default function ProjectDetailPage({ params }) {
 
                 {/* Subtitle / Intro Pitch */}
                 {caseStudy.subtitle && (
-                    <p className="text-lg sm:text-xl font-medium text-foreground leading-relaxed">
+                    <p className="text-lg leading-relaxed text-foreground sm:text-xl">
                         {caseStudy.subtitle}
                     </p>
                 )}
@@ -258,7 +234,7 @@ export default function ProjectDetailPage({ params }) {
                         {techStack.map((tech, idx) => (
                             <span 
                                 key={idx} 
-                                className="px-2.5 py-1 text-xs font-medium rounded-md bg-muted border border-border text-foreground"
+                                className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs text-foreground"
                             >
                                 {typeof tech === 'string' ? tech : tech.name}
                             </span>
@@ -274,7 +250,7 @@ export default function ProjectDetailPage({ params }) {
                                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
                             >
                                 <FiGithub className="size-4" />
-                                GitHub Code
+                                Source code
                             </a>
                         )}
                         {project.link && (
@@ -285,7 +261,7 @@ export default function ProjectDetailPage({ params }) {
                                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
                             >
                                 <Globe className="size-4" />
-                                Live Product
+                                Live site
                             </a>
                         )}
                     </div>
@@ -304,12 +280,12 @@ export default function ProjectDetailPage({ params }) {
                           return (
                               <section key={block.id} className="space-y-3 max-w-2xl mx-auto">
                                   {block.heading && (
-                                      <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+                                      <h2 className="text-xl font-medium tracking-[-0.01em] text-foreground sm:text-2xl">
                                           {block.heading}
                                       </h2>
                                   )}
                                   {block.content && (
-                                      <p className="text-base text-muted-foreground leading-relaxed">
+                                      <p className="text-base leading-relaxed text-muted-foreground">
                                           {renderMarkdown(block.content)}
                                       </p>
                                   )}
@@ -344,7 +320,7 @@ export default function ProjectDetailPage({ params }) {
 
                           return (
                               <section key={block.id} className="space-y-3 w-full">
-                                  <div className="rounded-2xl border border-border/50 overflow-hidden bg-muted/20 shadow-lg shadow-black/5">
+                                  <div className="overflow-hidden rounded-2xl border border-border bg-muted/30">
                                       {block.mediaType === 'video' ? (
                                           isYoutube || isVimeo ? (
                                               <div className="aspect-video w-full">
@@ -373,7 +349,7 @@ export default function ProjectDetailPage({ params }) {
                                       )}
                                   </div>
                                   {block.caption && (
-                                      <p className="text-center text-xs sm:text-sm text-muted-foreground/80 italic max-w-xl mx-auto leading-relaxed">
+                                      <p className="mx-auto max-w-xl text-center text-xs leading-relaxed text-muted-foreground sm:text-sm">
                                           {block.caption}
                                       </p>
                                   )}
@@ -387,7 +363,7 @@ export default function ProjectDetailPage({ params }) {
 
             {/* Like and Interact Section */}
             <div className="mt-16 sm:mt-24 pt-10 border-t border-border/40 text-center flex flex-col items-center justify-center space-y-4">
-                <h3 className="text-lg font-semibold text-foreground">Like this project</h3>
+                <h3 className="text-base font-medium text-foreground">Like this project?</h3>
                 <button
                     onClick={handleLike}
                     disabled={liked}

@@ -1,42 +1,30 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
-import { IoMdQuote } from "react-icons/io";
+import React, { useEffect, useState } from 'react'
+
+// A short, curated list. The old random-quote API returned Title Cased text
+// ("Isn'T It Strange...") and quotes that had nothing to do with building.
+const QUOTES = [
+    { text: 'Talk is cheap. Show me the code.', author: 'Linus Torvalds' },
+    { text: 'Make it work, make it right, make it fast.', author: 'Kent Beck' },
+    { text: 'Simplicity is prerequisite for reliability.', author: 'Edsger W. Dijkstra' },
+    { text: 'First, solve the problem. Then, write the code.', author: 'John Johnson' },
+    { text: 'Programs must be written for people to read, and only incidentally for machines to execute.', author: 'Harold Abelson' },
+]
 
 export default function Quote() {
-    const [quote, setQuote] = useState({
-        text: "A journey of a thousand miles begins with a single step, but the right direction matters most.",
-        author: "Lao Tzu"
-    });
+    const [quote, setQuote] = useState(QUOTES[0]);
 
+    // Rotate per visit, chosen after mount so server and client HTML match
     useEffect(() => {
-        fetch('/api/quote')
-            .then(res => {
-                if (!res.ok) throw new Error('API unavailable');
-                return res.json();
-            })
-            .then(data => {
-                if (data && data.quote) {
-                    setQuote({
-                        text: data.quote,
-                        author: data.author
-                    });
-                }
-            })
-            .catch(err => {
-                console.error("Error fetching quote:", err)
-            });
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- random pick must happen after hydration
+        setQuote(QUOTES[Math.floor(Math.random() * QUOTES.length)]);
     }, []);
 
     return (
-        <section className="mt-20">
-            <div className="flex items-start gap-3 p-4 bg-muted/50 rounded-md">
-                <IoMdQuote className="text-muted-foreground size-4 mt-0.5 shrink-0" />
-                <div>
-                    <p className="text-sm text-foreground/80 leading-relaxed">{quote.text}</p>
-                    <p className="text-xs text-muted-foreground/60 mt-1.5">· {quote.author}</p>
-                </div>
-            </div>
-        </section>
+        <figure data-reveal className="mt-16 border-l-2 border-signal/60 pl-4">
+            <blockquote className="text-[15px] leading-relaxed text-foreground">{quote.text}</blockquote>
+            <figcaption className="mt-1.5 font-mono text-xs text-muted-foreground">— {quote.author}</figcaption>
+        </figure>
     )
 }
