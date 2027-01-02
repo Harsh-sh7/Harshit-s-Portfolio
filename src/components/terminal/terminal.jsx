@@ -5,7 +5,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { usePortfolio } from "@/context/PortfolioData";
 import { useTheme } from "@/context/ThemeContext";
 
-const SECTIONS = ["experience", "projects", "activity", "stack", "contact"];
+const SECTIONS = ["experience", "projects", "activity", "contests", "stack", "contact", "elsewhere"];
 const PAGES = ["about", "showcase"];
 const LINKS = ["resume", "github", "linkedin", "leetcode", "codeforces"];
 

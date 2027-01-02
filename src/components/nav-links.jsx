@@ -1,31 +1,57 @@
 "use client";
 
-import React from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-const NavLink = ({ href, children }) => {
-    const pathname = usePathname();
-    const isActive = href === "/" ? pathname === href : pathname.startsWith(href);
-
-    return (
-        <Link
-            href={href}
-            className={`relative text-sm transition-colors 
-            after:content-[''] after:absolute after:w-0 after:-bottom-0.5 after:left-0 after:h-px after:bg-current after:transition-all hover:after:w-full 
-            ${isActive ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
-        >
-            {children}
-        </Link>
-    );
-};
-
+// A single highlight slides between links under the pointer (clip-path, so
+// it moves and resizes on the compositor), and fades out when the pointer
+// leaves the group.
 export default function NavLinks({ links = [] }) {
+    const pathname = usePathname();
+    const groupRef = useRef(null);
+    const [pill, setPill] = useState(null);
+
+    const moveTo = (el) => {
+        const g = groupRef.current?.getBoundingClientRect();
+        const r = el.getBoundingClientRect();
+        if (!g) return;
+        // Appearing: jump straight to the link and fade in; already shown: slide
+        setPill((p) => ({ left: r.left - g.left, right: g.right - r.right, on: true, instant: !p?.on }));
+    };
+
     return (
-        <>
-            {links.map(({ href, label }) => (
-                <NavLink key={href} href={href}>{label}</NavLink>
-            ))}
-        </>
+        <div
+            ref={groupRef}
+            className="relative flex items-center"
+            onMouseLeave={() => setPill((p) => (p ? { ...p, on: false } : p))}
+        >
+            <span
+                aria-hidden
+                className="nav-pill pointer-events-none absolute inset-y-0 left-0 right-0 rounded-lg bg-accent"
+                style={{
+                    clipPath: pill ? `inset(0 ${pill.right}px 0 ${pill.left}px round 8px)` : "inset(0 100% 0 0 round 8px)",
+                    opacity: pill?.on ? 1 : 0,
+                    ...(pill?.instant && { transition: "opacity 200ms ease-out" }),
+                }}
+            />
+            {links.map(({ href, label }) => {
+                const active = href === "/" ? pathname === href : pathname.startsWith(href);
+                return (
+                    <Link
+                        key={href}
+                        href={href}
+                        onMouseEnter={(e) => moveTo(e.currentTarget)}
+                        onFocus={(e) => moveTo(e.currentTarget)}
+                        onBlur={() => setPill((p) => (p ? { ...p, on: false } : p))}
+                        aria-current={active ? "page" : undefined}
+                        className={`relative z-10 flex h-8 items-center rounded-lg px-3 text-sm transition-colors duration-150 ${active ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    >
+                        {label}
+                        {active && <span className="absolute inset-x-3 -bottom-px h-px bg-foreground/60" aria-hidden />}
+                    </Link>
+                );
+            })}
+        </div>
     );
 }

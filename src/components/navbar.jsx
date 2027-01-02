@@ -46,7 +46,7 @@ export default function Navbar() {
                 </Link>
 
                 <div className="ml-auto flex items-center gap-1.5">
-                    <div className="hidden items-center gap-6 pr-3 md:flex">
+                    <div className="hidden items-center pr-2 md:flex">
                         <NavLinks links={links} />
                     </div>
 

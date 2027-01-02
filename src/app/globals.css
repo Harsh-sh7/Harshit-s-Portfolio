@@ -459,3 +459,229 @@ html, body { overflow-x: clip; }
   animation: wordmark-wave 1100ms var(--ease-out) backwards;
   animation-delay: calc(var(--i) * 70ms);
 }
+
+/* ------------------------------------------------------------------
+   Interactive pieces: contest chart, keyboard, badge, flowing rows
+   ------------------------------------------------------------------ */
+
+/* Rolling number: digits roll to each new value while scrubbing */
+.roll { display: inline-flex; }
+
+.roll-win {
+  display: inline-block;
+  height: 1.15em;
+  line-height: 1.15em;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+
+.roll-col { display: block; transform: translateY(calc(var(--v) * -1.15em)); }
+.roll-col > span { display: block; height: 1.15em; }
+.motion .roll-col { transition: transform 560ms cubic-bezier(0.16, 1, 0.3, 1); }
+
+/* Segmented control and nav highlight slide rather than jump */
+.motion .tab-pill { transition: transform 380ms var(--ease-out); }
+.motion .nav-pill { transition: clip-path 320ms var(--ease-out), opacity 200ms ease-out; }
+
+/* Contest chart: the line draws itself, points pop as the pen reaches them,
+   and the latest point sends out a ring every few seconds */
+.chart-line { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.motion [data-observe]:not([data-shown]) .chart-line { stroke-dashoffset: 1; }
+.motion [data-observe][data-shown] .chart-line { animation: draw-line 1400ms cubic-bezier(0.65, 0, 0.35, 1) both 120ms; }
+
+@keyframes draw-line {
+  from { stroke-dashoffset: 1; }
+}
+
+.motion [data-observe]:not([data-shown]) .chart-area,
+.motion [data-observe]:not([data-shown]) .chart-grid { opacity: 0; }
+.motion [data-observe][data-shown] .chart-area { animation: fade-in 900ms ease-out both 900ms; }
+.motion [data-observe][data-shown] .chart-grid { animation: fade-in 500ms ease-out both; }
+
+.chart-dot,
+.chart-ring { transform-box: fill-box; transform-origin: center; }
+
+.motion [data-observe]:not([data-shown]) .chart-dot { opacity: 0; }
+
+.motion [data-observe][data-shown] .chart-dot {
+  animation: dot-pop 420ms var(--ease-out) both;
+  animation-delay: calc(var(--base, 120ms) + var(--k, 0) * var(--span, 1400ms));
+}
+
+@keyframes dot-pop {
+  from { opacity: 0; transform: scale(0); }
+  60% { transform: scale(1.35); }
+}
+
+.chart-ring { opacity: 0; }
+.motion .chart-ring { animation: live-ring 2.8s cubic-bezier(0, 0, 0.2, 1) infinite 2.2s; }
+
+.bar-grow { transform-origin: 0 50%; }
+.motion [data-observe]:not([data-shown]) .bar-grow { transform: scaleX(0); }
+
+.motion [data-observe][data-shown] .bar-grow {
+  animation: bar-grow 900ms var(--ease-out) both;
+  animation-delay: calc(700ms + var(--b, 0) * 140ms);
+}
+
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+}
+
+/* Stack keyboard: a plate, a little screen, and keycaps with real travel */
+.kb-plate {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  padding: 12px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.dark .kb-plate { background: #0a0a0b; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04); }
+
+@media (min-width: 640px) {
+  .kb-plate { padding: 16px; }
+}
+
+.kb-screen {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.08);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.dark .kb-screen { background: #000; box-shadow: inset 0 1px 6px rgb(0 0 0 / 0.9); }
+
+.keycap {
+  --cap-top: #ffffff;
+  --cap: #f6f6f7;
+  --edge: #cfcfd4;
+  --hi: rgb(255 255 255 / 0.9);
+  --rim: rgb(0 0 0 / 0.06);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 12px 2px;
+  border-radius: 9px;
+  background: linear-gradient(180deg, var(--cap-top), var(--cap));
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 3px 0 0 var(--edge), 0 0 0 1px var(--rim), 0 5px 8px -4px rgb(0 0 0 / 0.2), inset 0 1px 0 var(--hi);
+  transition: transform 80ms ease-out, box-shadow 80ms ease-out, color 150ms ease-out;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.dark .keycap {
+  --cap-top: #1d1d20;
+  --cap: #151517;
+  --edge: #030303;
+  --hi: rgb(255 255 255 / 0.08);
+  --rim: rgb(255 255 255 / 0.06);
+}
+
+.keycap-mod { font-family: var(--font-mono); font-size: 12px; --cap-top: #efeff1; --cap: #e8e8eb; }
+.dark .keycap-mod { --cap-top: #131315; --cap: #0f0f11; }
+
+@media (min-width: 640px) {
+  .keycap { height: 40px; gap: 6px; padding: 0 11px 2px; font-size: 12.5px; }
+}
+
+@media (hover: hover) {
+  .keycap:hover { color: var(--foreground); }
+}
+
+.keycap:active,
+.keycap[data-down] {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 0 var(--edge), 0 0 0 1px var(--rim), 0 1px 2px rgb(0 0 0 / 0.15), inset 0 1px 0 var(--hi);
+}
+
+.keycap[data-lit] { color: var(--foreground); }
+
+.keycap-led {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--foreground) 12%, transparent);
+  transition: background-color 150ms ease-out;
+}
+
+.keycap[data-lit] .keycap-led { background: var(--signal); }
+
+.motion .kb-caret { animation: caret 1.05s steps(1) infinite; }
+
+.motion [data-observe]:not([data-shown]) .keycap { opacity: 0; }
+
+.motion [data-observe][data-shown] .keycap {
+  animation: key-in 560ms var(--ease-out) backwards;
+  animation-delay: calc(var(--k) * 22ms + 60ms);
+}
+
+@keyframes key-in {
+  0% { opacity: 0; transform: translateY(-16px) rotate(-2deg); }
+  55% { opacity: 1; transform: translateY(3px); }
+  78% { transform: translateY(-1px); }
+  100% { transform: none; }
+}
+
+/* Badge */
+.lanyard-photo { filter: grayscale(1) contrast(1.05); transition: filter 500ms ease-out; }
+.lanyard-card:hover .lanyard-photo { filter: none; }
+.motion .lanyard-flip { transition: transform 750ms var(--ease-out); }
+
+/* Elsewhere: a band floods each row from the edge the pointer entered */
+.flow-band {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: none;
+  overflow: hidden;
+  background: var(--foreground);
+  color: var(--background);
+  pointer-events: none;
+  transform: translate3d(0, 101%, 0);
+}
+
+.motion .flow-band { display: block; }
+
+.flow-band-inner {
+  display: flex;
+  height: 100%;
+  align-items: center;
+  transform: translate3d(0, -101%, 0);
+}
+
+.flow-band,
+.flow-band-inner { transition: transform 560ms var(--ease-out); }
+
+.flow-track {
+  display: flex;
+  width: max-content;
+  animation: flow-marquee 18s linear infinite;
+  animation-play-state: paused;
+}
+
+.flow-band[data-on] .flow-track { animation-play-state: running; }
+
+@keyframes flow-marquee {
+  to { transform: translateX(-50%); }
+}
+
+html:not(.motion) .flow-row:hover,
+.flow-row:focus-visible { background: var(--accent); }

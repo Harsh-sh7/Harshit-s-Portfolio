@@ -65,16 +65,30 @@ const lastSegment = (url) => {
 
 const withTimeout = (ms) => AbortSignal.timeout(ms);
 
+// Contest history is trimmed to what the chart draws: time, rating, change,
+// place and the contest's name
+const MAX_CONTESTS = 60;
+
 async function codeforcesStats(handle) {
   if (!handle) return null;
-  const res = await fetch(`https://codeforces.com/api/user.info?handles=${encodeURIComponent(handle)}`, {
-    next: { revalidate: 21600 },
-    signal: withTimeout(4000),
-  });
-  const json = await res.json();
-  const user = json?.result?.[0];
+  const get = (path) =>
+    fetch(`https://codeforces.com/api/${path}`, { next: { revalidate: 21600 }, signal: withTimeout(4000) })
+      .then((res) => res.json());
+  const [info, rating] = await Promise.allSettled([
+    get(`user.info?handles=${encodeURIComponent(handle)}`),
+    get(`user.rating?handle=${encodeURIComponent(handle)}`),
+  ]);
+  const user = info.status === 'fulfilled' ? info.value?.result?.[0] : null;
   if (!user?.rating) return null;
-  return { rating: user.rating, maxRating: user.maxRating, rank: user.rank };
+  const contests = rating.status === 'fulfilled' && Array.isArray(rating.value?.result) ? rating.value.result : [];
+  const history = contests.slice(-MAX_CONTESTS).map((c) => ({
+    t: c.ratingUpdateTimeSeconds,
+    r: c.newRating,
+    d: c.newRating - c.oldRating,
+    rank: c.rank,
+    name: c.contestName,
+  }));
+  return { rating: user.rating, maxRating: user.maxRating, rank: user.rank, history };
 }
 
 async function leetcodeStats(username) {
@@ -85,7 +99,9 @@ async function leetcodeStats(username) {
     body: JSON.stringify({
       query: `query($u: String!) {
         userContestRanking(username: $u) { rating topPercentage }
+        userContestRankingHistory(username: $u) { attended rating ranking contest { title startTime } }
         matchedUser(username: $u) { submitStatsGlobal { acSubmissionNum { difficulty count } } }
+        allQuestionsCount { difficulty count }
       }`,
       variables: { u: username },
     }),
@@ -94,12 +110,37 @@ async function leetcodeStats(username) {
   });
   const json = await res.json();
   const ranking = json?.data?.userContestRanking;
-  const solved = json?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum?.find((s) => s.difficulty === 'All')?.count;
+  const accepted = json?.data?.matchedUser?.submitStatsGlobal?.acSubmissionNum || [];
+  const solved = accepted.find((s) => s.difficulty === 'All')?.count;
   if (!ranking?.rating && !solved) return null;
+
+  // LeetCode starts everyone at 1500, so the first change is measured from there
+  let previous = 1500;
+  const history = (json?.data?.userContestRankingHistory || [])
+    .filter((c) => c.attended && c.contest)
+    .map((c) => {
+      const r = Math.round(c.rating);
+      const entry = { t: c.contest.startTime, r, d: r - previous, rank: c.ranking, name: c.contest.title };
+      previous = r;
+      return entry;
+    })
+    .slice(-MAX_CONTESTS);
+
+  const totals = json?.data?.allQuestionsCount || [];
+  const difficulty = ['Easy', 'Medium', 'Hard']
+    .map((label) => ({
+      label,
+      solved: accepted.find((s) => s.difficulty === label)?.count ?? 0,
+      total: totals.find((s) => s.difficulty === label)?.count ?? 0,
+    }))
+    .filter((d) => d.total > 0);
+
   return {
     rating: ranking?.rating ? Math.round(ranking.rating) : null,
     topPercentage: ranking?.topPercentage ?? null,
     solved: solved ?? null,
+    history,
+    difficulty,
   };
 }
 
